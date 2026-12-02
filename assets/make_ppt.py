@@ -43,10 +43,10 @@ def _set_run(run, text, size, bold=False, color=BLACK, font=FONT, italic=False):
 
 def new_slide():
     s = prs.slides.add_slide(BLANK)
-    # 复旦校徽水印：作为每页第一个元素（背景层）
+    # 复旦校徽水印：灰度 7% 淡度，大而淡的背景层（官方模板风格）
     s.shapes.add_picture('assets/fdu_watermark.png',
-                         Inches((13.333 - 3.9) / 2), Inches((7.5 - 3.9) / 2),
-                         width=Inches(3.9))
+                         Inches((13.333 - 5.8) / 2), Inches((7.5 - 5.8) / 2),
+                         width=Inches(5.8))
     return s
 
 def add_text(slide, l, t, w, h, lines, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):

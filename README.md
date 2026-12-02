@@ -11,9 +11,7 @@
 ├─ test.py         # 自动化评测脚本：运行模拟器 + 严格比对结果
 ├─ cpu.c           # 六阶段实现（本仓库核心代码）
 ├─ cpu_common.h    # CPU 结构体、寄存器/指令枚举、函数声明
-├─ cpu_common.c    # 内存访问 read_mem/write_mem、check_cond、解析器、主循环、JSON 输出
-├─ demo.html       # 汇报演示用：asum.yo 源码与等价 Python 对照页
-└─ assets/         # 汇报演示文稿
+└─ cpu_common.c    # 内存访问 read_mem/write_mem、check_cond、解析器、主循环、JSON 输出
 ```
 
 ## 实现说明

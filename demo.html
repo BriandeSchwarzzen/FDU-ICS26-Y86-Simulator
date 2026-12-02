@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>asum.yo —— Y86-64 源码与等价 Python 对照</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #ffffff;
+    color: #111111;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 24px;
+    border-bottom: 2px solid #111111;
+  }
+  header h1 { font-size: 20px; font-weight: 700; }
+  header p { font-size: 13px; color: #555555; margin-top: 4px; }
+  .panes {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .pane + .pane { border-left: 2px solid #111111; }
+  .pane-label {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #f0f0f0;
+    border-bottom: 1px solid #cccccc;
+  }
+  pre {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre;
+  }
+  .pane:last-child pre { background: #fafafa; }
+  .c { color: #888888; }        /* 注释灰 */
+  .k { color: #111111; font-weight: 700; }  /* 关键字/标签粗体 */
+  footer {
+    padding: 8px 24px;
+    border-top: 1px solid #cccccc;
+    font-size: 12px;
+    color: #888888;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>asum.yo —— 四个 64 位整数求和</h1>
+  <p>左侧：Y86-64 汇编源码（含地址与机器码）　右侧：语义等价的 Python 代码　两侧可独立滚动</p>
+</header>
+<div class="panes">
+  <div class="pane">
+    <div class="pane-label">Y86-64 源码（asum.yo）</div>
+<pre><span class="c"># Execution begins at address 0</span>
+0x000: 30f40002000000000000 | 	<span class="k">irmovq stack, %rsp</span>  	<span class="c"># Set up stack pointer</span>
+0x00a: 803800000000000000   | 	<span class="k">call main</span>		<span class="c"># Execute main program</span>
+0x013: 00                   | 	<span class="k">halt</span>			<span class="c"># Terminate program</span>
+
+				<span class="c"># Array of 4 elements</span>
+0x018: 0d000d000d000000     | <span class="k">array:</span>	.quad 0x000d000d000d
+0x020: c000c000c0000000     | 	.quad 0x00c000c000c0
+0x028: 000b000b000b0000     | 	.quad 0x0b000b000b00
+0x030: 00a000a000a00000     | 	.quad 0xa000a000a000
+
+0x038: 30f71800000000000000 | <span class="k">main:</span>	<span class="k">irmovq array,%rdi</span>	<span class="c"># 参数1: 数组首地址</span>
+0x042: 30f60400000000000000 | 	<span class="k">irmovq $4,%rsi</span>	<span class="c"># 参数2: 元素个数</span>
+0x04c: 805600000000000000   | 	<span class="k">call sum</span>		<span class="c"># sum(array, 4)</span>
+0x055: 90                   | 	<span class="k">ret</span>			<span class="c"># 返回 0x013</span>
+
+0x056: 30f80800000000000000 | <span class="k">sum:</span>	<span class="k">irmovq $8,%r8</span>	<span class="c"># 步长 8</span>
+0x060: 30f90100000000000000 | 	<span class="k">irmovq $1,%r9</span>	<span class="c"># 每次减 1</span>
+0x06a: 6300                 | 	<span class="k">xorq %rax,%rax</span>	<span class="c"># total = 0</span>
+0x06c: 6266                 | 	<span class="k">andq %rsi,%rsi</span>	<span class="c"># 测 count, 设条件码</span>
+0x06e: 708700000000000000   | 	<span class="k">jmp test</span>		<span class="c"># 先跳到判断处</span>
+0x077: 50a70000000000000000 | <span class="k">loop:</span>	<span class="k">mrmovq (%rdi),%r10</span>	<span class="c"># x = *start</span>
+0x081: 60a0                 | 	<span class="k">addq %r10,%rax</span>	<span class="c"># total += x</span>
+0x083: 6087                 | 	<span class="k">addq %r8,%rdi</span>	<span class="c"># start++（+8 字节）</span>
+0x085: 6196                 | 	<span class="k">subq %r9,%rsi</span>	<span class="c"># count--, 设条件码</span>
+0x087: 747700000000000000   | <span class="k">test:</span>	<span class="k">jne loop</span>		<span class="c"># count≠0 则继续循环</span>
+0x090: 90                   | 	<span class="k">ret</span>			<span class="c"># 返回 0x055</span>
+
+0x200:				<span class="c"># stack: 栈区（%rsp 初始 0x200）</span></pre>
+  </div>
+  <div class="pane">
+    <div class="pane-label">等价 Python</div>
+<pre><span class="c"># asum.yo 的语义等价 Python</span>
+array = [0x000d000d000d, 0x00c000c000c0,
+         0x0b000b000b00, 0xa000a000a000]  <span class="c"># 内存 0x018 起的四个元素</span>
+rsp = 0x200                              <span class="c"># irmovq stack, %rsp</span>
+
+<span class="k">def</span> main():                            <span class="c"># main 入口 (0x038)</span>
+    <span class="k">return</span> sum(array, 4)               <span class="c"># rdi=array, rsi=4; call sum</span>
+                                         <span class="c"># ret → 0x013 halt</span>
+
+<span class="k">def</span> sum(start, count):                  <span class="c"># sum 入口 (0x056)</span>
+    total = 0                            <span class="c"># xorq %rax,%rax</span>
+    <span class="k">while</span> <span class="k">True</span>:
+        <span class="k">if</span> count == 0:                  <span class="c"># andq 设条件码 → jne 判断</span>
+            <span class="k">break</span>                         <span class="c"># jne 不成立, 落 ret</span>
+        total += start[0]                <span class="c"># mrmovq (%rdi),%r10; addq %r10,%rax</span>
+        start = start[1:]                <span class="c"># addq $8,%rdi（指针前进 8 字节）</span>
+        count -= 1                       <span class="c"># subq $1,%rsi（顺带更新条件码）</span>
+    <span class="k">return</span> total                         <span class="c"># ret → 返回 main (0x055)</span>
+
+<span class="k">print</span>(hex(main()))   <span class="c"># 输出: 0xabcdabcdabcd（四个元素之和）</span></pre>
+  </div>
+</div>
+<footer>演示命令：cpu.exe &lt; test/asum.yo —— 模拟器输出 34 个周期快照，最终 %rax=0xABCDABCDABCD，STAT=HLT</footer>
+</body>
+</html>
